@@ -4,7 +4,6 @@ import time
 import numpy as np
 import pandas as pd
 import cobra
-import cobra.test
 
 
 def gapsplit(
@@ -330,5 +329,5 @@ def _reduce_gurobi(cobra):
 
 
 if __name__ == '__main__':
-    model = cobra.test.create_test_model('textbook')
+    model = cobra.io.load_model('textbook')
     gapsplit(model,100,primary="sequential")
