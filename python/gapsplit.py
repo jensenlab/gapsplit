@@ -110,6 +110,12 @@ def gapsplit(
 
     if gurobi_direct:
         grb_model = _reduce_gurobi(model)
+        # Map reactions to solver variables BY NAME, once.  Positional
+        # indexing silently breaks when the solver's variable order differs
+        # from reaction order -- e.g. on model.copy() (cobra rebuilds the
+        # solver in a different order) or when the model carries extra
+        # non-reaction variables (cobrapy add_loopless).
+        grb_rxn_vars = [grb_model.getVarByName(r.id) for r in model.reactions]
 
     samples = np.zeros((n, len(model.reactions)))
     k = 0
@@ -143,8 +149,9 @@ def gapsplit(
 
         if gurobi_direct:
             new_sample = _generate_sample_gurobi_direct(
-                grb_model, idxs[primary_var], primary_lb, primary_ub,
-                idxs[secondary_vars], secondary_targets, secondary_weights)
+                grb_model, grb_rxn_vars, idxs[primary_var], primary_lb,
+                primary_ub, idxs[secondary_vars], secondary_targets,
+                secondary_weights)
         else:
             new_sample = _generate_sample(
                 model, idxs[primary_var], primary_lb, primary_ub,
@@ -206,7 +213,7 @@ def _generate_sample(
 
 
 def _generate_sample_gurobi_direct(
-        model, primary_var, primary_lb, primary_ub,
+        model, rxn_vars, primary_var, primary_lb, primary_ub,
         secondary_vars=None, secondary_targets=None, secondary_weights=None):
     """Solve the model directly with the gurobipy interface.
 
@@ -233,8 +240,9 @@ def _generate_sample_gurobi_direct(
     """
 
     import gurobipy as grb
-    # model is a copy of the grb model (from cobra_model._solver.problem)
-    vars = model.getVars()
+    # model is a copy of the grb model (from cobra_model._solver.problem);
+    # rxn_vars maps reaction index -> solver variable by name.
+    vars = rxn_vars
     primary = vars[primary_var]
     prev_lb = primary.getAttr("lb")
     prev_ub = primary.getAttr("ub")
