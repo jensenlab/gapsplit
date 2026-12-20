@@ -43,7 +43,11 @@ To sample [TIGER](https://github.com/pauljensen/tiger), pass the model to `gapsp
 
 ## Python
 
-The `gapsplit.py` module is compatible with [cobrapy](https://opencobra.github.io/cobrapy). To test your installation, run the module as a script.
+The `gapsplit.py` module uses [COBRApy](https://opencobra.github.io/cobrapy),
+NumPy and pandas. Install them with `python3 -m pip install cobra numpy pandas`.
+Run the demo from the `python` directory to try the textbook model. The output
+below uses a quadratic solver. With GLPK, the demo disables secondary targets
+because GLPK supports only linear objectives.
 ```sh
 $ python3 gapsplit.py
 Calculating feasible ranges using FVA.
@@ -64,6 +68,26 @@ Targeting 4 secondary variables.
 ```
 
 `gapsplit` can use the Gurobi interface directly to significantly reduce sampling times. Use the `gurobi_direct=True` parameter to enable this feature.
+
+### Optional gap index
+
+The Python sampler can track the widest gap for each reaction without
+sorting all previous samples. A value inside a gap splits it in two.
+Repeated values leave the gaps unchanged. Ties still favor the leftmost gap.
+
+Run `make` in `python` with a C++14 compiler. By default, `gap_method="auto"`
+uses the index when available and falls back to sorting. Use
+`gap_method="indexed"` to require the index or `gap_method="sort"` to use
+the original method. The index needs finite, positive ranges for eligible
+reactions and `enforce_range=True`. It reserves about 32 bytes per draw
+per eligible reaction in addition to the samples.
+
+Run `make test` to check the index against sorting, including a seeded
+comparison on the textbook model with GLPK. In a full Git checkout,
+`make compare` checks against the original sampler at `75f5f64`.
+Use `make compare SOLVER=cplex` to include secondary targets with CPLEX.
+For parallel updates across reactions, run `make OPENMP=1 test` and set
+`gap_threads` to the desired thread count. Draws remain sequential.
 
 ### Using `gapsplit` without the COBRA Toolbox
 
