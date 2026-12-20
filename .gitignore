@@ -1,6 +1,7 @@
 old/
 matlab/nonlinear
 LOCAL__*
+/python/_gap_index.so*
 *.m~
 .DS_Store
 __pycache__
